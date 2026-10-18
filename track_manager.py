@@ -15,7 +15,7 @@ class TrackManager:
 
         current_track_ids = set()
         if not results:
-            return []
+            return self._remove_missing_tracks(set(), current_time)
 
         result = results[0]
         if result.boxes.id is None:
@@ -118,3 +118,25 @@ class TrackManager:
 
     def get_active_tracks(self):
         return self.active_tracks
+
+    def flush_all_tracks(self):
+        completed_tracks = []
+
+        for track_id in list(self.active_tracks):
+            track = self.active_tracks.pop(track_id)
+            
+            if track["confirmed"]:
+                completed_tracks.append(track)
+                print(
+                    f"[TRACK FLUSHED] ID={track_id} "
+                    f"Object={track['object_type']} "
+                    f"Frames={track['frames_seen']}"
+                )
+            else:
+                print(
+                    f"[IGNORED SHORT TRACK] ID={track_id} "
+                    f"Object={track['object_type']} "
+                    f"Frames={track['frames_seen']}"
+                )
+
+        return completed_tracks

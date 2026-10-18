@@ -23,7 +23,7 @@ class VisionProcessor:
         self.next_inference_time = time.time()
 
         self.model = ModelManager.get_model()
-        self.track_manager = TrackManager(disappearance_timeout=1.0, min_confirm_frames=2)
+        self.track_manager = TrackManager(disappearance_timeout=3.0, min_confirm_frames=2)
         self.event_manager = EventManager("events.json")
         self.attribute_extractor = AttributeExtractor()
 
@@ -41,7 +41,15 @@ class VisionProcessor:
     def _processing_loop(self):
         while self.running:
             frame = self.camera_connection.get_frame()
+            frame = self.camera_connection.get_frame()
+
             if frame is None:
+                if (self.camera_connection.camera_config.get("type") == "video"and getattr(self.camera_connection, "ended", False)):
+                    print(f"[VISION {self.camera_id}] Video ended. Flushing remaining tracks...")
+                    self._flush_remaining_tracks()
+                    self.running = False
+                    break
+
                 time.sleep(0.01)
                 continue
 
@@ -83,7 +91,14 @@ class VisionProcessor:
 
     def _run_inference(self, frame):
         with ModelManager.get_lock():
-            return self.model.track(frame,tracker="bytetrack.yaml",persist=True,imgsz=YOLO_IMAGE_SIZE,classes=[0, 2, 3, 5, 7],verbose=False)
+            return self.model.track(
+                frame,
+                tracker="bytetrack_custom.yaml",
+                persist=True,
+                imgsz=YOLO_IMAGE_SIZE,
+                classes=[0, 2, 3, 5, 7],
+                verbose=False
+            )
 
     def _process_tracks(self, results, frame, media_time):
         cfg = self.camera_connection.camera_config
@@ -135,6 +150,30 @@ class VisionProcessor:
         self.running = False
         if self.thread and self.thread.is_alive():
             self.thread.join(timeout=2.0)
+        self._flush_remaining_tracks()
         self.thread = None
         with self.result_lock:
             self.latest_annotated_frame = None
+
+    def _flush_remaining_tracks(self):
+        cfg = self.camera_connection.camera_config
+        src_type = cfg.get("type")
+
+        for track in self.track_manager.flush_all_tracks():
+            track.update({
+                "camera_id": self.camera_id,
+                "camera_name": cfg.get("name"),
+                "source_type": src_type,
+                "nvr_ip": cfg.get("nvr_ip") if src_type == "ip" else None,
+                "nvr_channel": cfg.get("nvr_channel") if src_type == "ip" else None,
+                "video_file": (
+                    self.camera_connection.get_video_file()
+                    if src_type == "video" else None
+                ),
+                "attributes": self.attribute_extractor.extract_multiple(
+                    track["attribute_crops"],
+                    track["object_type"]
+                ),
+            })
+
+            self.event_manager.save_event(track)

@@ -1,15 +1,11 @@
 [
     {
         "id": 1,
-        "name": "Front Gate",
-        "type": "ip",
-        "connection_method": "credentials",
-        "status": "offline",
-        "rtsp_url": "",
-        "ip": "192.168.0.50",
-        "username": "admin",
-        "password": "123456",
-        "nvr_ip": "192.168.0.112",
-        "nvr_channel": 6
+        "name": "Room 2",
+        "type": "video",
+        "video_file": "uploads/one-by-one-person-detection_1.mp4",
+        "nvr_ip": null,
+        "nvr_channel": null,
+        "status": "offline"
     }
 ]
