@@ -4,7 +4,7 @@ Search CCTV footage by describing what you're looking for, e.g. *"Show the perso
 
 VisionQuery turns raw video into a searchable index of events (who or what appeared, where, when, and with what colors), then uses a local LLM to translate plain-English queries into structured filters over that index.
 
-> This repository is the **video processing pipeline**. The natural-language search backend lives in a companion repository: **[VisionQuery Retrieval Pipeline](LINK)**.
+> This repository is the **video processing pipeline**. The natural-language search backend lives in a companion repository: **[VisionQuery Retrieval Pipeline](https://github.com/riddeshsaboo/video-search-pipeline)**.
 > Built as a B.Tech final-year project at MGM's Jawaharlal Nehru Engineering College, in a team of four.
 
 
